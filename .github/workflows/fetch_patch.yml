@@ -53,8 +53,10 @@ jobs:
             # staging branch : build-manager.yml 
             # update MY-lpud.yml
             # temp-prctl
-            git clone -b master https://github.com/backslashxx/KernelSU KSU
-            owner=backslashxx
+            #git clone -b master https://github.com/backslashxx/KernelSU KSU
+            git clone -b master https://github.com/RexxSU/KernelSU KSU
+            #owner=backslashxx
+            owner=RexxSU
             repo=KernelSU
             workflow='release.yml' 
             tag_ver='xxKSU'
