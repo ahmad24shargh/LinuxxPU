@@ -774,7 +774,7 @@ jobs:
           echo 'CONFIG_IP_NF_TARGET_MASQUERADE=y' >> ${defconfig}
           
           git clone --depth=1 https://github.com/ravindu644/USB-Arsenal.git
-          cd  ${{ github.workspace }}/kernel/common
+          cd  ${{ github.workspace }}/$CONFIG/common
           SRC="${{ github.workspace }}/USB-Arsenal/kernel-patches/5.15"
           mapfile -t PATCHES < <(find "$SRC" -maxdepth 1 -name '*.patch' | sort)
           [ "${#PATCHES[@]}" -gt 0 ] || { echo "ERROR: no patches under $SRC" >&2; exit 1; }
