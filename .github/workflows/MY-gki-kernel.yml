@@ -592,7 +592,7 @@ jobs:
           echo "CONFIG_TCP_CONG_CUBIC=y" >> ${defconfig}
           echo "CONFIG_TCP_CONG_BBR3=y" >> ${defconfig}
           sed -i '/CONFIG_DEFAULT_TCP_CONG/d' ${defconfig}
-          name: 'USB Arsenal kernel patches'CONFIG_DEFAULT_TCP_CONG="BBR3"' >> ${defconfig}
+          echo 'CONFIG_DEFAULT_TCP_CONG="BBR3"' >> ${defconfig}
           echo 'CONFIG_DEFAULT_BBR3=y' >> ${defconfig}
           echo "set BBR v3 as default tcp congestion" >> ${GITHUB_WORKSPACE}/BUILD_SETTINGS.ME
 
