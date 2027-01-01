@@ -592,7 +592,7 @@ jobs:
           echo "CONFIG_TCP_CONG_CUBIC=y" >> ${defconfig}
           echo "CONFIG_TCP_CONG_BBR3=y" >> ${defconfig}
           sed -i '/CONFIG_DEFAULT_TCP_CONG/d' ${defconfig}
-          echo 'CONFIG_DEFAULT_TCP_CONG="BBR3"' >> ${defconfig}
+          name: 'USB Arsenal kernel patches'CONFIG_DEFAULT_TCP_CONG="BBR3"' >> ${defconfig}
           echo 'CONFIG_DEFAULT_BBR3=y' >> ${defconfig}
           echo "set BBR v3 as default tcp congestion" >> ${GITHUB_WORKSPACE}/BUILD_SETTINGS.ME
 
@@ -601,6 +601,8 @@ jobs:
           #echo 'CONFIG_SAMPLE_KPROBES=m' >> ${defconfig}
           #echo 'CONFIG_SAMPLE_KRETPROBES=m' >> ${defconfig}
 
+
+          
           # Remove check_defconfig
           sed -i 's/check_defconfig//' ./common/build.config.gki
           
@@ -759,6 +761,62 @@ jobs:
           curl https://raw.githubusercontent.com/maxsteeel/nomount/refs/heads/dev/kernel/setup.sh | bash -
           echo "CONFIG_NOMOUNT=y" >> ${defconfig}
 
+      - name: USB Arsenal kernel patches
+        if: true
+        run: |
+          # USB Arsenal gadget functions (kernel-patches/README.md fragment).
+          echo 'CONFIG_USB_CONFIGFS=y' >> ${defconfig}
+          echo 'CONFIG_USB_CONFIGFS_MASS_STORAGE=y' >> ${defconfig}
+          echo 'CONFIG_USB_CONFIGFS_F_HID=y' >> ${defconfig}
+          echo 'CONFIG_USB_CONFIGFS_NCM=y' >> ${defconfig}
+          echo 'CONFIG_USB_CONFIGFS_RNDIS=y' >> ${defconfig}
+          echo 'CONFIG_IP_NF_NAT=y' >> ${defconfig}
+          echo 'CONFIG_IP_NF_TARGET_MASQUERADE=y' >> ${defconfig}
+          
+          git clone --depth=1 https://github.com/ravindu644/USB-Arsenal.git
+          cd  ${{ github.workspace }}/kernel/common
+          SRC="${{ github.workspace }}/USB-Arsenal/kernel-patches/5.15"
+          mapfile -t PATCHES < <(find "$SRC" -maxdepth 1 -name '*.patch' | sort)
+          [ "${#PATCHES[@]}" -gt 0 ] || { echo "ERROR: no patches under $SRC" >&2; exit 1; }
+          
+          CHECK="${{ github.workspace }}/.github/scripts/usb_arsenal_already_present.py"
+
+          APPLIED=0
+          SKIPPED=0
+          FAILED=()
+          
+          for p in "${PATCHES[@]}"; do
+            name="$(basename "$p")"
+            use="$p"
+            partial=0
+            if patch -p1 --forward --dry-run -f < "$use" >/dev/null 2>&1; then
+              patch -p1 --forward -f < "$use" >/dev/null
+              APPLIED=$((APPLIED + 1))
+              echo "  applied: $name"
+            elif python3 "$CHECK" "$use" >/dev/null 2>&1; then
+              SKIPPED=$((SKIPPED + 1))
+              echo "  skipped (already in this tree): $name"
+            else
+              FAILED+=("$name")
+              echo "  NOT APPLIED: $name"
+              patch -p1 --forward --dry-run -f < "$use" 2>&1 \
+                | grep -E 'FAILED|Hunk|Reversed|Skipping' | head -6 | sed 's/^/    /' || true
+            fi
+          done
+
+          echo "USB-Arsenal: ${APPLIED} applied, ${SKIPPED} already present, ${#FAILED[@]} not applied"
+
+          if [ "${#FAILED[@]}" -gt 0 ]; then
+            echo "ERROR: ${#FAILED[@]} USB-Arsenal patch(es) did not applied : ${FAILED[*]}" >&2
+            exit 1
+          fi
+          if [ "$APPLIED" -eq 0 ] && [ "$SKIPPED" -eq 0 ]; then
+            echo "ERROR: no USB-Arsenal patch applied - the 5.15 mapping is wrong" >&2
+            exit 1
+          fi
+        
+      
+      
       - name: create fgetpriority module
         if: false
         run: |
